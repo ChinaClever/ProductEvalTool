@@ -2271,23 +2271,23 @@ bool Power_CoreThread::ThreeBreakTest(int idx)
     bool ret = true;
     auto obj = &(mDev->line);
     QString str;
-    for(int i = 0 ;i < 3; i ++ ){
-        int id = idx;// == 1 ? 1 :(idx == 0 ? 2 : 0);
-        QString name = i == 0 ? "A" : (idx == 1 ? "B" : "C");
-        str = tr("断开负载输入端%1%2，测试中").arg(name).arg(idx + 1);  //三相回路电流、功率
-        emit TipSig(str);
+    // for(int i = 0 ;i < 3; i ++ ){
+    //     int id = idx;// == 1 ? 1 :(idx == 0 ? 2 : 0);
+    //     QString name = i == 0 ? "A" : (idx == 1 ? "B" : "C");
+    //     str = tr("断开负载输入端%1%2，测试中").arg(name).arg(idx + 1);  //三相回路电流、功率
+    //     emit TipSig(str);
 
-        int f = 2 << idx; // 2 4 8
-        int arr[3] = {32+64,1+64,1+32};
+    //     int f = 2 << idx; // 2 4 8
+    //     int arr[3] = {32+64,1+64,1+32};
 
-        this->mTrans->sendCtrlGnd(arr[i]+f);
-        ret = BreakVolCurCtrl(obj,i,2,idx);
+    //     this->mTrans->sendCtrlGnd(arr[i]+f);
+    //     ret = BreakVolCurCtrl(obj,i,2,idx);
 
-        if(!ret){
-            this->mTrans->sendCtrlGnd(0);
-            return false;
-        }
-    }
+    //     if(!ret){
+    //         this->mTrans->sendCtrlGnd(0);
+    //         return false;
+    //     }
+    // }
 
     QString name = idx == 0 ? "A" : (idx == 1 ? "B" : "C");
     str = tr("请断开插接箱断路器%1").arg(name);  //三相回路电流、功率

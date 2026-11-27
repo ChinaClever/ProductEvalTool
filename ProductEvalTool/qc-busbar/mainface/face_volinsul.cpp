@@ -133,8 +133,8 @@ void Face_Volinsul::resultSlot()
         Json_Pack::bulid()->SendJson_Safe();
     }
 
-    if(mPro->result != Test_Fail && mItem->work_mode == 1 && mPro->type == 0 && mCfg->modeId == TEMPER_BUSBAR) emit overSig();
-    if(mPro->result != Test_Fail && mItem->work_mode == 1 && mPro->type == 0 && mCfg->modeId == TEMPER_BUSBAR){
+    if(mPro->result != Test_Fail && mItem->work_mode == 1 && mPro->type == 0 && mCfg->modeId == TEMPER_BUSBAR  && mCfg->modeId != BASIC_TYPE_START) emit overSig();
+    if(mPro->result != Test_Fail && mItem->work_mode == 1 && mPro->type == 0 && mCfg->modeId == TEMPER_BUSBAR  && mCfg->modeId != BASIC_TYPE_START){
         while(1)
         {
             mPacket->delay(1);

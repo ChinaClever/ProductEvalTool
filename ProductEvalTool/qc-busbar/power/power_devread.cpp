@@ -35,7 +35,7 @@ bool Power_DevRead::readSn()
 {
     bool ret = true;
     ret = mSn->snEnter();
-//     if(ret) ret = readDevData();
+    //     if(ret) ret = readDevData();
 
     return ret;
 }
@@ -56,9 +56,9 @@ bool Power_DevRead::readData()
     if( mItem->modeId == START_BUSBAR ){
         ret = mSiRtu->readPduData();
         if(ret) {
-            ret = checkNet();
-            if(ret) ret = mIpSnmp->readPduData();
-            }
+            //ret = checkNet();
+            //if(ret) ret = mIpSnmp->readPduData();
+        }
     }else{
         ret = mSiRtu->readPduData();
     }
@@ -77,7 +77,7 @@ bool Power_DevRead::readDevBus()
                 QString str = mIpSnmp->readBreakValue();
                 if(str == "2")
                 {
-                     str = tr("光栅告警，附近请勿站人！"); mLogs->updatePro(str, false);
+                    str = tr("光栅告警，附近请勿站人！"); mLogs->updatePro(str, false);
                     ret = false;
                 }else if(str == "1")
                 {
@@ -115,26 +115,27 @@ bool Power_DevRead::readDev()
             }
             if(ret) str += tr("成功");
             else{ str += tr("失败"); mPro->result = Test_Fail;}
-                                   mLogs->updatePro(str, ret);
+            mLogs->updatePro(str, ret);
 
-                if(ret) {
-                    ret = checkNet();
-                    if(ret) ret = mIpSnmp->readPduData();
-                    str = tr("始端箱SNMP通讯");
-                    if(ret) str += tr("成功");
-                    else{ str += tr("失败"); mPro->result = Test_Fail;}
-                                           mLogs->updatePro(str, ret);
-                    }
-                }else{
-                    for(int i=0; i<5; ++i) {
-                        ret = mSiRtu->readPduData();
-                        if(ret) break; else if(!mPacket->delay(3)) break;
-                    }
-                    QString str = tr("插接箱串口RTU通讯");
-                    if(ret) str += tr("成功");
-                    else{ str += tr("失败"); mPro->result = Test_Fail;}
-                                           mLogs->updatePro(str, ret);
-                    }
+            if(ret) {
+                ret = checkNet();
+                qDebug() << "checkNet: "<<ret;
+                if(ret)ret = mIpSnmp->readPduData();
+                str = tr("始端箱SNMP通讯");
+                if(ret) str += tr("成功");
+                else{ str += tr("失败"); mPro->result = Test_Fail;}
+                mLogs->updatePro(str, ret);
+            }
+        }else{
+            for(int i=0; i<5; ++i) {
+                ret = mSiRtu->readPduData();
+                if(ret) break; else if(!mPacket->delay(3)) break;
+            }
+            QString str = tr("插接箱串口RTU通讯");
+            if(ret) str += tr("成功");
+            else{ str += tr("失败"); mPro->result = Test_Fail;}
+            mLogs->updatePro(str, ret);
+        }
     }
 
     return ret;
@@ -251,7 +252,7 @@ bool Power_DevRead::NineInsertOne_CtrlOne()
     while(1)
     {
         int a=0, b=0, c = 0;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -313,7 +314,7 @@ bool Power_DevRead::NineInsertOne_CtrlTwo()
     while(1)
     {
         int a=0, b=0, c = 0;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -327,7 +328,7 @@ bool Power_DevRead::NineInsertOne_CtrlTwo()
                 str = tr("%1电流%2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str3 = tr("%1 current %2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str1 += str; eng3 += str3;
-            }            
+            }
             mLogs->updatePro(str1, ret); str = tr("输出口1-B1检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
@@ -350,7 +351,7 @@ bool Power_DevRead::NineInsertOne_CtrlTwo()
             str = tr("输出口1-B1检测失败，超出误差范围，设置的电流 %1A，误差 %2A").arg(mItem->si.si_cur).arg(mItem->si.si_curErr);
             mLogs->updatePro(str, ret);
 
-           mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
+            mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
         }
     }
@@ -374,7 +375,7 @@ bool Power_DevRead::NineInsertOne_CtrlThree()
     while(1)
     {
         int a=0, b=0, c = 1;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -437,7 +438,7 @@ bool Power_DevRead::NineInsertOne_BreakerOne()
     while(1)
     {
         int a=0, b=0, c=0;
-        if(ret) ret = readData();
+        if(ret) readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
@@ -446,7 +447,7 @@ bool Power_DevRead::NineInsertOne_BreakerOne()
         {
             a += Obj->vol.value[i];
             b += Obj->vol.status[3+i];
-            c += Obj->vol.status[6+i];  
+            c += Obj->vol.status[6+i];
         }
 
         if((a ==0)&&(b == 3)&&(c == 3)) {
@@ -457,7 +458,7 @@ bool Power_DevRead::NineInsertOne_BreakerOne()
                 str = tr("%1电压 %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str3 = tr("%1 voltage %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str1 += str; eng3 += str3;
-            }            
+            }
             mLogs->updatePro(str1, ret); str = tr("插接箱断路器1检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
@@ -504,7 +505,7 @@ bool Power_DevRead::NineInsertTwo_CtrlOne()
     while(1){
         int a=0, b=0, c = 0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =3;i<6;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -531,7 +532,7 @@ bool Power_DevRead::NineInsertTwo_CtrlOne()
     while(1)
     {
         int a=0, b=0, c = 1;
-        ret = readData();
+        readData();
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -592,7 +593,7 @@ bool Power_DevRead::NineInsertTwo_CtrlTwo()
     while(1)
     {
         int a=0, b=0, c = 1;
-        ret = readData();
+        readData();
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -606,7 +607,7 @@ bool Power_DevRead::NineInsertTwo_CtrlTwo()
                 str = tr("%1电流%2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str3 = tr("%1 current %2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str1 += str; eng3 += str3;
-            }           
+            }
             mLogs->updatePro(str1, ret);
             str = tr("输出口2-B2检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
@@ -654,7 +655,7 @@ bool Power_DevRead::NineInsertTwo_CtrlThree()
     while(1)
     {
         int a=0, b=0, c = 1;
-        ret = readData();
+        readData();
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -693,7 +694,7 @@ bool Power_DevRead::NineInsertTwo_CtrlThree()
             str = tr("输出口2-C2检测失败，超出误差范围，设置的电流 %1A，误差 %2A").arg(mItem->si.si_cur).arg(mItem->si.si_curErr);
             mLogs->updatePro(str, ret);
 
-             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
+            mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
         }
     }
@@ -719,7 +720,7 @@ bool Power_DevRead::NineInsertOne_BreakerTwo()
     while(1)
     {
         int a=0, b=0, c=0;
-        ret = readData();
+        readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
@@ -738,7 +739,7 @@ bool Power_DevRead::NineInsertOne_BreakerTwo()
                 str = tr("%1电压 %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str3 = tr("%1 voltage %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str1 += str; eng3 += str3;
-            }            
+            }
             mLogs->updatePro(str1, ret);
             str = tr("插接箱断路器2检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
@@ -785,13 +786,13 @@ bool Power_DevRead::NineInsertThree_CtrlOne()
     while(1){
         int a=0, b=0, c = 0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =6;i<9;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
             a = Obj->cur.status[6]; b = Obj->cur.status[7]; c = Obj->cur.status[8];
             if(a &&b &&c) {
-               ret = true; break;
+                ret = true; break;
             }
         }
         flag++;
@@ -810,7 +811,7 @@ bool Power_DevRead::NineInsertThree_CtrlOne()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =6;i<9;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -843,7 +844,7 @@ bool Power_DevRead::NineInsertThree_CtrlOne()
                 str = tr("%1电流%2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str3 = tr("%1 current %2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
                 str1 += str; eng3 += str3;
-            }           
+            }
             mLogs->updatePro(str, ret); ret = false;
             str = tr("输出口3-A3检测失败，超出误差范围，设置的电流 %1A，误差 %2A").arg(mItem->si.si_cur).arg(mItem->si.si_curErr);
             mLogs->updatePro(str, ret);
@@ -871,14 +872,14 @@ bool Power_DevRead::NineInsertThree_CtrlTwo()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =6;i<9;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
         a = Obj->cur.status[6]; b = Obj->cur.status[7]; c = Obj->cur.status[8];
 
-        if((!b) &&(c) &&(a)) {           
+        if((!b) &&(c) &&(a)) {
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -933,13 +934,13 @@ bool Power_DevRead::NineInsertThree_CtrlThree()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =6;i<9;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
         a = Obj->cur.status[6]; b = Obj->cur.status[7]; c = Obj->cur.status[8];
-       if((!c)&&(b)&&(a)) {
+        if((!c)&&(b)&&(a)) {
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -953,10 +954,10 @@ bool Power_DevRead::NineInsertThree_CtrlThree()
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
         }
-       if(flag >70) {
-           str = tr("电流超出误差范围，请到参数设置页面检查产线测试电流和误差是否设置合适");
-           emit StepSig(str);
-       }
+        if(flag >70) {
+            str = tr("电流超出误差范围，请到参数设置页面检查产线测试电流和误差是否设置合适");
+            emit StepSig(str);
+        }
 
         flag++;
         if(flag >90) {
@@ -996,7 +997,7 @@ bool Power_DevRead::NineInsertOne_BreakerThree()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c=0;
         for(int i =0;i<loop;i++)
         {
@@ -1017,7 +1018,7 @@ bool Power_DevRead::NineInsertOne_BreakerThree()
                 str3 = tr("%1 voltage %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str1 += str; eng3 += str3;
             }
-            mLogs->updatePro(str1, ret);           
+            mLogs->updatePro(str1, ret);
             str = tr("插接箱断路器3检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
@@ -1035,7 +1036,7 @@ bool Power_DevRead::NineInsertOne_BreakerThree()
                 str = tr("%1电压 %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str3 = tr("%1 voltage %2V，").arg(temp).arg(Obj->vol.value[i]/COM_RATE_VOL);
                 str1 += str; eng3 += str3;
-            }           
+            }
             mLogs->updatePro(str1, ret); ret = false;
             str = tr("插接箱断路器3检测失败 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
@@ -1058,7 +1059,7 @@ bool Power_DevRead::Load_NineLoop()
     while(1){
         int a=0, b=0, c=0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =0;i<3;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -1123,7 +1124,7 @@ bool Power_DevRead::SixInsertOne_CtrlOne()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 0;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1185,7 +1186,7 @@ bool Power_DevRead::SixInsertOne_CtrlOne_Single()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 0;
         a = Obj->cur.value[0]; b = Obj->cur.value[1]; c = Obj->cur.value[2];
         if((!a) &&(!b) &&(!c)) {
@@ -1244,13 +1245,13 @@ bool Power_DevRead::SixInsertOne_CtrlTwo()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
         a = Obj->cur.status[0]; b = Obj->cur.value[1]; c = Obj->cur.status[2];
-       if((!b)&&(c)&&(a)){
+        if((!b)&&(c)&&(a)){
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -1264,10 +1265,10 @@ bool Power_DevRead::SixInsertOne_CtrlTwo()
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
             str1.clear(); break;
         }
-       if(flag >70) {
+        if(flag >70) {
             str = tr("电流超出误差范围，请到参数设置页面检查产线测试电流和误差是否设置合适");
             emit StepSig(str);
-       }
+        }
         flag++;
         if(flag >90) {
             for(int i =0;i<loop;i++)
@@ -1305,7 +1306,7 @@ bool Power_DevRead::SixInsertOne_CtrlThree()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1369,7 +1370,7 @@ bool Power_DevRead::SixInsertOne_BreakerOne()
     while(1)
     {
         int a=0; int b=0;
-        ret = readData();
+        readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
@@ -1439,7 +1440,7 @@ bool Power_DevRead::SixInsertTwo_CtrlOne()
     while(1){
         int a=0, b=0, c=0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =3;i<6;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -1464,7 +1465,7 @@ bool Power_DevRead::SixInsertTwo_CtrlOne()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1527,7 +1528,7 @@ bool Power_DevRead::SixInsertTwo_CtrlOne_Single()
     while(1){
         int a=0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =3;i<6;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -1552,7 +1553,7 @@ bool Power_DevRead::SixInsertTwo_CtrlOne_Single()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0;
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1613,7 +1614,7 @@ bool Power_DevRead::SixInsertTwo_CtrlTwo()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1674,7 +1675,7 @@ bool Power_DevRead::SixInsertTwo_CtrlThree()
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 1;
         for(int i =3;i<6;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1738,7 +1739,7 @@ bool Power_DevRead::SixInsertOne_BreakerTwo()
     while(1)
     {
         int a=0, b=0;
-        ret = readData();
+        readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
@@ -1798,7 +1799,7 @@ bool Power_DevRead::Load_SixLoop()
     while(1){
         int a=0, b=0, c=0;
         if(ret) {
-            ret = readData();
+            readData();
             for(int i =0;i<3;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -1842,11 +1843,11 @@ bool Power_DevRead::Load_SingleSixLoop()
     while(1){
         int a=0;
         if(ret) {
-            ret = readData();
-//            for(int i =0;i<1;i++) {
-//                Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
-//            }
-//            a = Obj->cur.status[0];
+            readData();
+            //            for(int i =0;i<1;i++) {
+            //                Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
+            //            }
+            //            a = Obj->cur.status[0];
             a = Obj->cur.value[0];
             if(a) {
                 ret = true; break;
@@ -1895,14 +1896,14 @@ bool Power_DevRead::Three_CtrlOne()
 
     int timer1 = 60 , timer2 = 70;
 
-    if(mItem->modeId == START_BUSBAR){
-        timer1 = 18;
-        timer2 = 19;
-    }
+    //    if(mItem->modeId == START_BUSBAR){
+    //        timer1 = 18;
+    //        timer2 = 19;
+    //    }
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 0;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -1969,13 +1970,13 @@ bool Power_DevRead::Three_CtrlTwo()
 
     int timer1 = 60 , timer2 = 70;
 
-    if(mItem->modeId == START_BUSBAR){
-        timer1 = 18;
-        timer2 = 19;
-    }
+    //    if(mItem->modeId == START_BUSBAR){
+    //        timer1 = 18;
+    //        timer2 = 19;
+    //    }
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 0;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -2038,14 +2039,14 @@ bool Power_DevRead::Three_CtrlThree()
     QString eng4 = tr("Socket 1 current check");
     int timer1 = 60 , timer2 = 70;
 
-    if(mItem->modeId == START_BUSBAR){
-        timer1 = 18;
-        timer2 = 19;
-    }
+    //    if(mItem->modeId == START_BUSBAR){
+    //        timer1 = 18;
+    //        timer2 = 19;
+    //    }
 
     while(1)
     {
-        ret = readData();
+        readData();
         int a=0, b=0, c = 0;
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
@@ -2111,7 +2112,7 @@ bool Power_DevRead::Three_Breaker()
     while(1)
     {
         int a=0,b=0,c=0;
-        ret = readData();
+        readData();
 
         a = Obj->vol.value[0]; b = Obj->vol.value[1]; c = Obj->vol.value[2];
         if((!a)&&(!b) &&(!c)) {
@@ -2173,18 +2174,18 @@ bool Power_DevRead::Three_One()
     while(1)
     {
         if(ret) {
-            ret = readData();
+            readData();
             Obj->cur.status[0] = mErr->checkErrRange(exValue, Obj->cur.value[0], err);
             if(Obj->cur.status[0]){
-                    ret = true;
-                    break;
-                }
+                ret = true;
+                break;
+            }
         }
         flag++;
         if(flag >90) {
             ret = false;
             str = tr("输出口1 无电流");mLogs->updatePro(str, ret);
-                break;
+            break;
         }
     }
     QString str5 = tr("相位转换旋钮转到L1，并检测输出口1位置的极性测试是否合格?");
@@ -2198,7 +2199,7 @@ bool Power_DevRead::Three_One()
     while(1)
     {
         int a=0, b=0, c = 0;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -2261,13 +2262,25 @@ bool Power_DevRead::Three_OneBreaker()
     while(1)
     {
         int a=0,b=0,c=0;
-        if(ret) ret = readData();
+        if(ret) readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
         }
         a = Obj->vol.value[0]; b = Obj->vol.status[1]; c = Obj->vol.status[2];
-        if(((!a) &&(b == 1)&&(c == 1) && loop == 3) || ((!a) &&(b == 1)&& loop == 2)) {
+        bool flag1 = false;
+        if(mBusData->box[mItem->addr - 1].iOF){
+            if(loop == 3)
+                if(Obj->sw[0] == 1&&Obj->sw[1] == 2&&Obj->sw[2] == 2)
+                    flag1 = true;
+            if(loop == 2)
+                if(Obj->sw[0] == 1&&Obj->sw[1] == 2)
+                    flag1 = true;
+            //str = tr("插接箱的断路器1 iOF1触点%1 iOF2触点%2 iOF3触点%3").arg(Obj->sw[0]).arg(Obj->sw[1]).arg(Obj->sw[2]);
+            //mLogs->updatePro(str, false);
+        }
+        else flag1 = true;
+        if(((!a) &&(b == 1)&&(c == 1) && loop == 3 && flag1) || ((!a) &&(b == 1)&& loop == 2&& flag1)) {
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -2279,7 +2292,12 @@ bool Power_DevRead::Three_OneBreaker()
             mLogs->updatePro(str1, ret);
             str = tr("插接箱的断路器1检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
-            str1.clear(); break;
+            str1.clear();
+            if(mBusData->box[mItem->addr - 1].iOF){
+                if(Obj->sw[0] == 1&&Obj->sw[1] == 2&&Obj->sw[2] == 2&&loop==3){str = tr("插接箱的断路器1 iOF触点检测成功 ");mLogs->updatePro(str, true);}
+                else if(Obj->sw[0] == 1&&Obj->sw[1] == 2&&loop==2){str = tr("插接箱的断路器1 iOF触点检测成功 ");mLogs->updatePro(str, true);}
+                else {str = tr("插接箱的断路器1 iOF触点检测失败 ");mLogs->updatePro(str, false);ret = false;}
+            }break;
         }
         if(flag >30) {
             str = tr("电压超出误差范围，请到参数设置页面检查产线测试电压和误差是否设置合适");
@@ -2324,16 +2342,16 @@ bool Power_DevRead::Three_Two()
     while(1)
     {
         if(ret) {
-            ret = readData();
+            readData();
             Obj->cur.status[1] = mErr->checkErrRange(exValue, Obj->cur.value[1], err);
             if(Obj->cur.status[1]) {
-               ret = true; break;}
+                ret = true; break;}
         }
         flag++;
         if(flag >90) {
             ret = false;
             str = tr("输出口2 无电流");mLogs->updatePro(str, ret);
-                break;
+            break;
         }
     }
     QString str5 = tr("相位转换旋钮转到L1，检测输出口2位置的极性测试是否合格?");
@@ -2346,25 +2364,25 @@ bool Power_DevRead::Three_Two()
     while(1)
     {
         int a=0, b=0, c = 0;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
         a = Obj->cur.status[0]; b = Obj->cur.value[1]; c = Obj->cur.status[2];
         if((!a) &&(!b) &&(!c)) {
 
-                ret = true;
-                for(int i =0;i<loop;i++)
-                {
-                    QString temp = trans(i);
-                    str = tr("%1电流%2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
-                    str3 = tr("%1 current %2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
-                    str1 += str; eng3 += str3;
-                }
-                mLogs->updatePro(str1, ret);
-                str = tr("输出口2-B检测成功 ");mLogs->updatePro(str, ret);
-                mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
-                str1.clear(); break;
+            ret = true;
+            for(int i =0;i<loop;i++)
+            {
+                QString temp = trans(i);
+                str = tr("%1电流%2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
+                str3 = tr("%1 current %2A，").arg(temp).arg(QString::number((Obj->cur.value[i]/COM_RATE_CUR),'f',3));
+                str1 += str; eng3 += str3;
+            }
+            mLogs->updatePro(str1, ret);
+            str = tr("输出口2-B检测成功 ");mLogs->updatePro(str, ret);
+            mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
+            str1.clear(); break;
 
         }
         if(flag >50) {
@@ -2411,13 +2429,25 @@ bool Power_DevRead::Three_TwoBreaker()
     while(1)
     {
         int a=0,b=0,c=0;
-        if(ret) ret = readData();
+        if(ret) readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
         }
         a = Obj->vol.status[0]; b = Obj->vol.value[1]; c = Obj->vol.status[2];
-        if(((a == 1)&&(!b) &&(c == 1)&& loop == 3) || ((a==1) &&(!b)&& loop == 2)) {
+        bool flag1 = false;
+        if(mBusData->box[mItem->addr - 1].iOF){
+            if(loop == 3)
+                if(Obj->sw[0] == 2&&Obj->sw[1] == 1&&Obj->sw[2] == 2)
+                    flag1 = true;
+            if(loop == 2)
+                if(Obj->sw[0] == 2&&Obj->sw[1] == 1)
+                    flag1 = true;
+            //str = tr("插接箱的断路器1 iOF1触点%1 iOF2触点%2 iOF3触点%3").arg(Obj->sw[0]).arg(Obj->sw[1]).arg(Obj->sw[2]);
+            //mLogs->updatePro(str, false);
+        }
+        else flag1 = true;
+        if(((a == 1)&&(!b) &&(c == 1)&& loop == 3 && flag1) || ((a==1) &&(!b)&& loop == 2 && flag1)) {
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -2429,7 +2459,12 @@ bool Power_DevRead::Three_TwoBreaker()
             mLogs->updatePro(str1, ret);
             str = tr("插接箱的断路器2检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
-            str1.clear(); break;
+            str1.clear();
+            if(mBusData->box[mItem->addr - 1].iOF){
+                if(Obj->sw[0] == 2&&Obj->sw[1] == 1&&Obj->sw[2] == 2&&loop==3){str = tr("插接箱的断路器2 iOF触点检测成功 ");mLogs->updatePro(str, true);}
+                else if(Obj->sw[0] == 2&&Obj->sw[1] == 1&&loop==2){str = tr("插接箱的断路器2 iOF触点检测成功 ");mLogs->updatePro(str, true);}
+                else {str = tr("插接箱的断路器2 iOF触点检测失败 ");mLogs->updatePro(str, false);ret = false;}
+            }break;
         }
         if(flag >30) {
             str = tr("电压超出误差范围，请到参数设置页面检查产线测试电压和误差是否设置合适");
@@ -2474,11 +2509,11 @@ bool Power_DevRead::Three_Three()
     while(1)
     {
         if(ret) {
-            ret = readData();
+            readData();
             Obj->cur.status[2] = mErr->checkErrRange(exValue, Obj->cur.value[2], err);
             if(Obj->cur.status[2]) {
-               ret = true; break;}
-            }
+                ret = true; break;}
+        }
         flag++;
         if(flag >90) {
             ret = false;
@@ -2496,7 +2531,7 @@ bool Power_DevRead::Three_Three()
     while(1)
     {
         int a=0, b=0, c = 1;
-        ret = readData();
+        readData();
         for(int i =0;i<3;i++) {
             Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
         }
@@ -2559,14 +2594,21 @@ bool Power_DevRead::Three_ThreeBreaker()
     while(1)
     {
         int a=0,b=0,c=0;
-        if(ret) ret = readData();
+        if(ret) readData();
         for(int i =0;i<loop;i++)
         {
             mErr->volErr(i);
         }
         a = Obj->vol.status[0]; b = Obj->vol.status[1]; c = Obj->vol.value[2];
-
-        if((a == 1) &&(b == 1)&&(!c)) {
+        bool flag1 = false;
+        if(mBusData->box[mItem->addr - 1].iOF){
+            if(Obj->sw[0] == 2&&Obj->sw[1] == 2&&Obj->sw[2] == 1)
+                flag1 = true;
+            //str = tr("插接箱的断路器1 iOF1触点%1 iOF2触点%2 iOF3触点%3").arg(Obj->sw[0]).arg(Obj->sw[1]).arg(Obj->sw[2]);
+            //mLogs->updatePro(str, false);
+        }
+        else flag1 = true;
+        if((a == 1) &&(b == 1)&&(!c)&&flag1) {
             ret = true;
             for(int i =0;i<loop;i++)
             {
@@ -2578,7 +2620,11 @@ bool Power_DevRead::Three_ThreeBreaker()
             mLogs->updatePro(str1, ret);
             str = tr("插接箱断路器3检测成功 ");mLogs->updatePro(str, ret);
             mLogs->writeData(str2, str1, str4, ret); mLogs->writeDataEng(eng2,eng3,eng4,ret);
-            str1.clear(); break;
+            str1.clear();
+            if(mBusData->box[mItem->addr - 1].iOF){
+                if(Obj->sw[0] == 2&&Obj->sw[1] == 2&&Obj->sw[2] == 1){str = tr("插接箱的断路器3 iOF触点检测成功 ");mLogs->updatePro(str, true);}
+                else {str = tr("插接箱的断路器3 iOF触点检测失败 ");mLogs->updatePro(str, false);ret = false;}
+            }break;
         }
         if(flag >30) {
             str = tr("电压超出误差范围，请到参数设置页面检查产线测试电压和误差是否设置合适");
@@ -2618,13 +2664,13 @@ bool Power_DevRead::Load_ThreeLoop()
 
         int timer1 = 60 , timer2 = 70;
 
-        if(mItem->modeId == START_BUSBAR){
-            timer1 = 18;
-            timer2 = 18;
-        }
+        //        if(mItem->modeId == START_BUSBAR){
+        //            timer1 = 18;
+        //            timer2 = 18;
+        //        }
         while(1){
             int a=0, b=0, c=0;
-            ret = readData();
+            readData();
             for(int i =0;i<3;i++) {
                 Obj->cur.status[i] = mErr->checkErrRange(exValue, Obj->cur.value[i], err);
             }
@@ -2636,7 +2682,7 @@ bool Power_DevRead::Load_ThreeLoop()
             if(flag >timer2) {
                 ret = false;
                 str = tr("该输出口 无电流");mLogs->updatePro(str, ret);
-                 break;
+                break;
             }
         }
         QString str5 = tr("请检测该输出口位置的极性测试是否合格?");
@@ -2647,7 +2693,7 @@ bool Power_DevRead::Load_ThreeLoop()
             flag = 0; bool res = false;uint toTal = 0; uint sum = 0;
             while(1)
             {
-                ret = readData();
+                readData();
                 toTal = StartBox->totalPow.ivalue; sum = 0;
                 int toTalerr = toTal * (mItem->ip.ip_powErr/100.0);
 
@@ -2658,7 +2704,7 @@ bool Power_DevRead::Load_ThreeLoop()
                 if(res) break;
 
                 flag++;
-                if(flag >6) {
+                if(flag >20) {
                     res = false;
                     break;
                 }

@@ -248,7 +248,7 @@
          <number>3</number>
         </property>
         <property name="maximum">
-         <double>1000.000000000000000</double>
+         <double>2000.000000000000000</double>
         </property>
         <property name="singleStep">
          <double>0.010000000000000</double>
@@ -896,6 +896,11 @@
         <item>
          <property name="text">
           <string>配有</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>电操RCA断路器控制</string>
          </property>
         </item>
        </widget>

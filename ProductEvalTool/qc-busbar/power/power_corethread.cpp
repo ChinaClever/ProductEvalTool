@@ -49,6 +49,8 @@ bool Power_CoreThread::initDev()
     }
 
     ret = mRead->readSn();
+
+
     //if(ret) mItem->modeId = mDt->devType;
 
     return ret;
@@ -382,6 +384,7 @@ void Power_CoreThread::StartErrRange()
         if(curValue == 1) {
             str = tr("始端箱分励脱扣测试开始");
             emit TipSig(str);
+            sleep(7);//等待操作
             for(int i=0;i<2;i++)
             {
                 Ctrl_SiRtu::bulid()->setBusbarStartShuntRelease(12);
@@ -431,6 +434,8 @@ void Power_CoreThread::StartErrRange()
         ret = curAlarmErr(i);
     }
 
+    sleep(2);//等待电压值变正常
+    ret = mRead->readData();
     ret = VolErrRange();
     if(!ret) {
         ret = mRead->readData();
@@ -535,55 +540,127 @@ void Power_CoreThread::InsertErrRange()
 
     ///////
     curValue = b->shuntRelease;
-    expect = mItem->si.si_trip;
+    expect = mItem->si.si_trip == 1 ? 1 : 0;
     if(curValue == expect) ret = true;
     str = tr("插接箱分励脱扣器实际值：%1 , 期待值：%2").arg(curValue?tr("有"):tr("无")).arg(expect?tr("有"):tr("无"));
     mLogs->updatePro(str,ret);int flag = 0;
     if(ret) {
-        if(curValue == 1) {
-            str = tr("插接箱分励脱扣测试开始");
+        if(mItem->si.si_trip == 1){
+            if(curValue == 1) {
+                str = tr("插接箱分励脱扣测试开始");
+                emit TipSig(str);
+                for(int i=0;i<2;i++)
+                {
+                    Ctrl_SiRtu::bulid()->setBusbarInsertShuntRelease(12);
+                }
+                while(1)
+                {
+                    ret = mRead->readData();
+                    if(ret) {
+                        if(b->data.vol.value[0] == 0) break;//1：断开   2：闭合
+                    }
+                    flag++;
+                    if(flag >50){
+                        ret = false; break;
+                    }
+                }
+                str = tr("插接箱分励脱扣检查");
+                QString str1 = tr("与参数设置一致；若有分励脱扣，则发送命令断开断路器，状态显示为分闸");
+                if(ret) str += tr("成功");
+                else str += tr("失败");
+                // mLogs->writeData(str1, str, ret);
+                mLogs->updatePro(str,ret);
+                str = tr("请将插接箱的断路器闭合");
+                emit TipSig(str);
+                while(1)
+                {
+                    ret = mRead->readData();
+                    if(ret) {
+                        for(int i = 0 ; i < b->loopNum ; i++){
+                            sSiCfg *cth = &(mItem->si);
+                            int exValue = cth->si_vol *10.0;
+                            int err = cth->si_volErr *10.0;
+                            if(b->data.vol.value[i] >= exValue - err) ret = ret & true;
+                            else ret = ret & false;
+                        }if(ret)break; //1：断开   2：闭合
+                    }
+                    flag++;
+                    if(flag >40){
+                        ret = false; break;
+                    }
+                }
+            }
+        }//mItem->si.si_trip == 1
+        if(mItem->si.si_trip == 2){
+            //if(curValue == 1) {
+            str = tr("插接箱电操RCA测试分闸开始");
             emit TipSig(str);
-            for(int i=0;i<2;i++)
-            {
-                Ctrl_SiRtu::bulid()->setBusbarInsertShuntRelease(12);
+            mLogs->updatePro(str,ret);
+            int t = 13 , temp = 0;
+
+            for(int i = 0 ; i < t ; i++){
+                temp = Ctrl_SiRtu::bulid()->setBusbarControlRCAOff(7);
+                //                    qDebug()<<temp<< "   aaaaaaaaaa         ";
+                if(temp == 6) break;
+                msleep(750);
             }
             while(1)
             {
                 ret = mRead->readData();
+                bool returnret = true;
                 if(ret) {
-                    if(b->data.vol.value[0] == 0) break;//1：断开   2：闭合
+                    for(int i = 0 ; i < b->loopNum ; i++){
+                        if(b->data.vol.value[i] == 0) returnret = returnret & true;
+                        else returnret = returnret & false;
+                    }
+                    if(returnret){
+                        ret = true;
+                        break; //1：断开   2：闭合
+                    }
+                    //                            if(b->data.vol.value[0] == 0) break;//1：断开   2：闭合
                 }
                 flag++;
                 if(flag >50){
                     ret = false; break;
                 }
             }
-            str = tr("插接箱分励脱扣检查");
-            QString str1 = tr("与参数设置一致；若有分励脱扣，则发送命令断开断路器，状态显示为分闸");
+            str = tr("插接箱电操RCA检查");
+            QString str1 = tr("与参数设置一致；若有RCA，则发送命令断开断路器，状态显示为分闸");
             if(ret) str += tr("成功");
             else str += tr("失败");
             // mLogs->writeData(str1, str, ret);
             mLogs->updatePro(str,ret);
-            str = tr("请将插接箱的断路器闭合");
-            emit TipSig(str);
-            while(1)
-            {
-                ret = mRead->readData();
-                if(ret) {
-                    for(int i = 0 ; i < b->loopNum ; i++){
-                        sSiCfg *cth = &(mItem->si);
-                        int exValue = cth->si_vol *10.0;
-                        int err = cth->si_volErr *10.0;
-                        if(b->data.vol.value[i] >= exValue - err) ret = ret & true;
-                        else ret = ret & false;
-                    }if(ret)break; //1：断开   2：闭合
-                }
-                flag++;
-                if(flag >40){
-                    ret = false; break;
-                }
-            }
-        }
+//            sleep(20);//按需延时
+//            str = tr("插接箱电操RCA测试合闸开始");
+//            emit TipSig(str);
+//            mLogs->updatePro(str,ret);
+//            temp = 0;
+//            for(int i = 0 ; i < t ; i++){
+//                temp = Ctrl_SiRtu::bulid()->setBusbarControlRCAOn(8);
+//                //                    qDebug()<<temp<< "   bbbbbbbb         ";
+//                if(temp == 6) break;
+//                msleep(750);
+//            }
+
+//            while(1)
+//            {
+//                ret = mRead->readData();
+//                if(ret) {
+//                    for(int i = 0 ; i < b->loopNum ; i++){
+//                        sSiCfg *cth = &(mItem->si);
+//                        int exValue = cth->si_vol *10.0;
+//                        int err = cth->si_volErr *10.0;
+//                        if(b->data.vol.value[i] >= exValue - err) ret = ret & true;
+//                        else ret = ret & false;
+//                    }if(ret)break; //1：断开   2：闭合
+//                }
+//                flag++;
+//                if(flag >40){
+//                    ret = false; break;
+//                }
+//            }
+            //}
+        }//mItem->si.si_trip == 2
     }
     ret = false;
     ///////
@@ -645,20 +722,57 @@ void Power_CoreThread::InsertErrRange()
         ret = curAlarmErr(i);
     }
 
-    ret = VolErrRange();
-    if(!ret) {
-        ret = mRead->readData();
-        str = tr("第二次读取数据"); mLogs->updatePro(str,true);
-        VolErrRange();
-    }
 
+    sleep(2);
+    mRead->readData();
     ret = CurErrRange();
     if(!ret) {
         ret = mRead->readData();
         str = tr("第二次读取数据"); mLogs->updatePro(str,true);
         CurErrRange();
     }
+    if(mItem->si.si_trip == 2){
+        sleep(20);//按需延时
+        str = tr("插接箱电操RCA测试合闸开始");
+        emit TipSig(str);
+        mLogs->updatePro(str,ret);
+        int t = 13 , temp = 0;
+        for(int i = 0 ; i < t ; i++){
+            temp = Ctrl_SiRtu::bulid()->setBusbarControlRCAOn(8);
+            //                    qDebug()<<temp<< "   bbbbbbbb         ";
+            if(temp == 6) break;
+            msleep(750);
+        }
 
+        while(1)
+        {
+            ret = mRead->readData();
+            if(ret) {
+                for(int i = 0 ; i < b->loopNum ; i++){
+                    sSiCfg *cth = &(mItem->si);
+                    int exValue = cth->si_vol *10.0;
+                    int err = cth->si_volErr *10.0;
+                    if(b->data.vol.value[i] >= exValue - err) ret = ret & true;
+                    else ret = ret & false;
+                }if(ret)break; //1：断开   2：闭合
+            }
+            flag++;
+            if(flag >40){
+                ret = false; break;
+            }
+        }
+        //}
+    }//mItem->si.si_trip == 2
+
+    sleep(2);
+    mRead->readData();
+    ret = VolErrRange();
+
+    if(!ret) {
+        ret = mRead->readData();
+        str = tr("第二次读取数据"); mLogs->updatePro(str,true);
+        VolErrRange();
+    }
     ret = false;
     str1 = tr("依据产品规格书核对产品的软件烧录版本"); str3 = tr("软件版本");
     eng1 = tr("Verify the software burning version of the product according to the product specification sheet");
@@ -1567,6 +1681,8 @@ bool Power_CoreThread::VolCurCtrl(sObjData *obj,int id)
     QString str = tr("请插入输出插座%1，打开负载输入端L1、L2、L3").arg(id + 1);  //三相回路电流、功率
     emit TipSig(str);
     //msleep(15000);
+    sleep(3);
+
     while (1)
     {
         ret = mRead->readDevBasicType(); // 读取电压电流填充 obj
@@ -1626,6 +1742,8 @@ bool Power_CoreThread::VolCurCtrl(sObjData *obj,int id)
                 mLogs->writeDataEng(engRequest, engStr, engTitle , true);
             }
 
+            QString str5 = tr("请检测输出口%1 L1位置的极性测试是否合格?").arg(id + 1);
+            emit TipSig(str5); emit ImageSig(1); sleep(5);
             emit TipSig(tr("电压电流检测成功，准备切换下一步"));
             qDebug()<<"success";
             return true;
@@ -1697,8 +1815,8 @@ bool Power_CoreThread::VolCurCtrlSigle(sObjData *obj,int id)
         int exCur = mItem->si.si_cur * 1000.0;
         int errCur = mItem->si.si_curErr * 1000.0;
 
-        int volValue = obj->source_vol[2] / 100.0;
-        int curValue = obj->source_cur[2];
+        int volValue = obj->source_vol[0] / 100.0;
+        int curValue = obj->source_cur[0];
         //qDebug()<<2<<' '<<volValue<<' '<<curValue;
 
         bool volOk = mErr->checkErrRange(exVol, volValue, errVol);
@@ -1722,7 +1840,6 @@ bool Power_CoreThread::VolCurCtrlSigle(sObjData *obj,int id)
             mLogs->updatePro(str, true);
             mLogs->writeData(request, str, title, true);
             mLogs->writeDataEng(engRequest, engStr, engTitle, true);
-
             emit TipSig(tr("电压电流检测成功，准备切换下一步"));
             return true;
         }
@@ -2154,15 +2271,19 @@ bool Power_CoreThread::ThreeBreakTest(int idx)
     for(int i = 0 ;i < 3; i ++ ){
         // int id = idx == 1 ? 1 :(idx == 0 ? 2 : 0);
         QString name = "L";
-        QString str = tr("请断开负载输入端%1%2").arg(name).arg(idx + 1);
-        emit TipSig(str);
-
+        QString str = tr("请断开负载输入端%1%2").arg(name).arg(i + 1);
+        if( i >= 1) str = tr("请断开负载输入端%1%2,闭合负载输入端%3%4").arg(name).arg(i + 1).arg(name).arg(i);
+        emit TipSig(str); sleep(5);
         bool ret = BreakVolCurCtrl(obj,i,2,idx);
         if(!ret)return false;
+        if( i < 2 ){
+            QString str5 = tr("请检测输出口%1 L%2位置的极性测试是否合格?").arg(idx + 1).arg(i + 2);
+            emit TipSig(str5); emit ImageSig(1); sleep(5);
+        }
     }
 
-    QString name = idx == 0 ? "A" : (idx == 1 ? "B" : "C");
-    str = tr("请断开插接箱断路器%1").arg(name);  //三相回路电流、功率
+    //    QString name = idx == 0 ? "A" : (idx == 1 ? "B" : "C");
+    str = tr("请断开插接箱断路器 %1").arg(idx + 1);  //三相回路电流、功率
     emit TipSig(str);
     ret = BreakThreeVolCurCtrl(obj,idx);
     return ret;
@@ -2195,7 +2316,7 @@ bool Power_CoreThread::handleBasicType()
         return ret;
     };
 
-    if (isSinglePhase) {
+    if (isSinglePhase) {//单相
         for (int i = 0; i < 3; ++i) {
             emit changeLoadSig(i);
 
@@ -2217,7 +2338,7 @@ bool Power_CoreThread::handleBasicType()
             if(!ret)break;
             ret = true;
         }
-    } else {
+    } else {//三相
         int groupCount = (dv->loopNum == 3) ? 1 : (dv->loopNum == 6) ? 2 : 3;
         for (int g = 0; g < groupCount; ++g) {
             qDebug()<<"Three "<<groupCount;
@@ -2295,12 +2416,12 @@ bool Power_CoreThread::handleBasicTypeStart(bool flag)
                 double vol = obj->source_vol[i] / BASIC_RATE_VOL;
                 str = tr("检测L%1电压成功;").arg(name+QString::number(i + 1));
                 str = tr("%1 电压: %2V")
-                           .arg(name+QString::number(i + 1))
-                           .arg(vol, 0, 'f', 2);
+                        .arg(name+QString::number(i + 1))
+                        .arg(vol, 0, 'f', 2);
                 engStr = tr("Check L%1 voltage Success;").arg(name+QString::number(i + 1));
                 engStr = tr("%1 voltage: %2V; ")
-                              .arg(name+QString::number(i + 1))
-                              .arg(vol, 0, 'f', 2);
+                        .arg(name+QString::number(i + 1))
+                        .arg(vol, 0, 'f', 2);
 
                 QString title = tr("L%1电压检测").arg(name+QString::number(i + 1));
                 QString engTitle = tr("L%1 Voltage Check").arg(name+QString::number(i + 1));
@@ -2333,12 +2454,12 @@ bool Power_CoreThread::handleBasicTypeStart(bool flag)
                 double vol = obj->source_vol[i] / BASIC_RATE_VOL;
                 str = tr("检测L%1电压失败").arg(name+QString::number(i + 1));
                 str = tr("%1 电压: %2V; ")
-                           .arg(name+QString::number(i + 1))
-                           .arg(vol, 0, 'f', 2);
+                        .arg(name+QString::number(i + 1))
+                        .arg(vol, 0, 'f', 2);
                 engStr = tr("Check L%1 voltage Failed").arg(name+QString::number(i + 1));
                 engStr = tr("%1 voltage: %2V;")
-                              .arg(name+QString::number(i + 1))
-                              .arg(vol, 0, 'f', 2);
+                        .arg(name+QString::number(i + 1))
+                        .arg(vol, 0, 'f', 2);
 
                 QString title = tr("L%1电压检测").arg(name+QString::number(i+1));
                 QString engTitle = tr("L%1 Voltage Check").arg(name+QString::number(i + 1));
@@ -2392,6 +2513,9 @@ void Power_CoreThread::workDown()
             mItem->moduleSn = mPro->moduleSN; Cfg::bulid()->writeQRcode();
         }
         ret = handleBasicType();
+        QString str = tr("请将电源输出端L1、L2、L3关闭");
+        emit TipSig(str); emit ImageSig(2);
+        sleep(3);
         mCfg->work_mode = 3;
         if(ret) emit JudgSig(); //极性测试弹窗///
     }else if (mItem->modeId == BASIC_TYPE_START) {
@@ -2405,6 +2529,20 @@ void Power_CoreThread::workDown()
 
         ret = handleBasicTypeStart(false);
         if(ret) ret = handleBasicTypeStart(true);
+
+        for(int idx = 0 ; idx < 3 ; idx++){
+            auto obj = &(mDev->line);
+            //int id = idx == 1 ? 1 :(idx == 0 ? 2 : 0);
+            int id = idx;
+
+            QString str1 = tr("请断开负载输入端L%1").arg(idx + 1);  //三相回路电流、功率
+            emit TipSig(str1);
+            if(ret) ret = BreakVolCurCtrl(obj,id,0,idx);
+        }
+
+        QString str = tr("请将电源输出端L1、L2、L3关闭");
+        emit TipSig(str); emit ImageSig(2);
+        sleep(3);
         mCfg->work_mode = 3;
         if(ret) emit JudgSig(); //极性测试弹窗///
     }else{

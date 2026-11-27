@@ -112,8 +112,8 @@ void Face_Volinsul::resultSlot()
 
 
 
-    if(mCfg->modeId == TEMPER_BUSBAR && mPro->result != Test_Fail && mItem->work_mode == 0) emit finshSig();
-    if(mCfg->modeId == TEMPER_BUSBAR && mPro->result != Test_Fail && mItem->work_mode == 0){
+    if(mCfg->modeId == TEMPER_BUSBAR && mPro->result != Test_Fail && mItem->work_mode == 0 && mCfg->modeId != BASIC_TYPE_START) emit finshSig();
+    if(mCfg->modeId == TEMPER_BUSBAR && mPro->result != Test_Fail && mItem->work_mode == 0 && mCfg->modeId != BASIC_TYPE_START){
         while(1)
         {
             mPacket->delay(1);

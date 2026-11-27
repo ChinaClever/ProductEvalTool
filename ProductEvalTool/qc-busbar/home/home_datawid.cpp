@@ -34,7 +34,7 @@ void Home_DataWid::appendItem(sBoxData *box)
 void Home_DataWid::timeoutDone()
 {
     clearTable();
-    if(mItem->modeId == BASIC_TYPE ){
+    if(mItem->modeId == BASIC_TYPE || mItem->modeId == BASIC_TYPE_START ){
         for(int i = 0; i < 3; ++i) { // 显示0 ~ 2共3路
             QStringList listStr;
             listStr << QString::number(mData->source_vol[i] / COM_RATE_CUR, 'f', 1);

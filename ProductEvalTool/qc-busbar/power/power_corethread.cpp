@@ -2526,6 +2526,17 @@ void Power_CoreThread::workDown()
 
         ret = handleBasicTypeStart(false);
         if(ret) ret = handleBasicTypeStart(true);
+
+        for(int idx = 0 ; idx < 3 ; idx++){
+            auto obj = &(mDev->line);
+            //int id = idx == 1 ? 1 :(idx == 0 ? 2 : 0);
+            int id = idx;
+
+            QString str1 = tr("请断开负载输入端L%1").arg(idx + 1);  //三相回路电流、功率
+            emit TipSig(str1);
+            if(ret) ret = BreakVolCurCtrl(obj,id,0,idx);
+        }
+
         QString str = tr("请将电源输出端L1、L2、L3关闭");
         emit TipSig(str); emit ImageSig(2);
         sleep(3);

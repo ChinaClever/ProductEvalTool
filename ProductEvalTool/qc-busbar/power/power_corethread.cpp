@@ -2745,7 +2745,7 @@ void Power_CoreThread::logHomeErr(int i, int actual, int ex, int err, bool ok,
 {//99
     if(flag < 99-1) return;
 
-    QString socketId = singlePhase ? QString::number(face + 1) : QString::number(i + 1);
+    QString socketId = singlePhase ? QString::number(i + 1) : QString::number(face + 1);
     QString minStr = QString::number((ex - err) / rate, 'f', prec);
     QString maxStr = QString::number((ex + err) / rate, 'f', prec);
     QString actStr = QString::number(actual / rate, 'f', prec);

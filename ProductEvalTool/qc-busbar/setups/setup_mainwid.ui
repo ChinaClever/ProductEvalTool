@@ -109,7 +109,7 @@
          <string notr="true"/>
         </property>
         <property name="maximum">
-         <number>9</number>
+         <number>32</number>
         </property>
        </widget>
       </item>
